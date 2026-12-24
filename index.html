@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>聖誕老公公來電</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --accent-red: #dc2626;
+      --accent-green: #16a34a;
+      --accent-gold: #f59e0b;
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Setup Screen */
+    #setupScreen {
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 60%, #450a0a 100%);
+      padding: 24px;
+      overflow-y: auto;
+      justify-content: flex-start;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 24px;
+      margin: auto 0;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .card h1 {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .card p.desc {
+      margin: 0 0 20px 0;
+      font-size: 13px;
+      text-align: center;
+      color: var(--text-sub);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.7);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.5);
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-green);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button.btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button.btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: white;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: white;
+    }
+
+    .file-status {
+      font-size: 12px;
+      color: #4ade80;
+      margin-top: 6px;
+      min-height: 16px;
+    }
+
+    /* Countdown Overlay */
+    #countdownOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    #countdownOverlay.active {
+      display: flex;
+    }
+
+    #countdownNumber {
+      font-size: 72px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    /* Incoming Call Screen */
+    #incomingScreen {
+      background: radial-gradient(circle at top, #7f1d1d 0%, #1e1b4b 50%, #090d16 100%);
+      justify-content: space-between;
+      padding: 64px 24px 48px 24px;
+    }
+
+    .caller-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .avatar-ring {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 68px;
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6);
+      animation: pulse 1.8s infinite;
+      margin-bottom: 24px;
+      border: 4px solid rgba(255, 255, 255, 0.85);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      70% { box-shadow: 0 0 0 28px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .caller-name {
+      font-size: 32px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      letter-spacing: 1px;
+    }
+
+    .caller-sub {
+      font-size: 16px;
+      color: #e2e8f0;
+      opacity: 0.85;
+      margin: 0;
+    }
+
+    .call-actions {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* Slide to Answer */
+    .slider-track {
+      position: relative;
+      width: 100%;
+      height: 68px;
+      border-radius: 34px;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .slider-text {
+      font-size: 16px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+      letter-spacing: 1px;
+      pointer-events: none;
+      padding-left: 36px;
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    .slider-thumb {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      color: #fff;
+      cursor: grab;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      touch-action: none;
+    }
+
+    .slider-thumb:active {
+      cursor: grabbing;
+    }
+
+    .decline-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      background: #dc2626;
+      color: #fff;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+    }
+
+    /* Active Call Screen */
+    #callScreen {
+      background: #000;
+      position: fixed;
+      inset: 0;
+    }
+
+    #santaVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      z-index: 1;
+    }
+
+    #santaVideo.fit-contain {
+      object-fit: contain;
+    }
+
+    #demoStage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, #991b1b 0%, #450a0a 70%, #0f172a 100%);
+      text-align: center;
+      padding: 24px;
+      z-index: 1;
+    }
+
+    #demoStage .santa-big {
+      font-size: 110px;
+      margin-bottom: 16px;
+      animation: bounce 1.6s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .call-top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 20px 20px 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent);
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .call-timer-badge {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    /* Front Camera PIP - forced on top with translateZ & high z-index */
+    #selfPip {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 108px;
+      height: 152px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      background: #1e293b;
+      z-index: 9999;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+
+    #selfVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #camErrorToast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.78);
+      color: #fde047;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      z-index: 10000;
+      display: none;
+      max-width: 88%;
+      text-align: center;
+      border: 1px solid rgba(253, 224, 71, 0.35);
+    }
+
+    .call-bottom-bar {
+      position: fixed;
+      bottom: 32px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      z-index: 9998;
+      transform: translateZ(0);
+    }
+
+    .ctrl-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      color: #fff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .ctrl-hangup {
+      background: #dc2626;
+    }
+
+    .ctrl-replay {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(8px);
+      font-size: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Setup Screen -->
+  <div id="setupScreen" class="screen active">
+    <div class="card">
+      <h1>🎅 聖誕老公公來電模擬器</h1>
+      <p class="desc">影片僅在手機瀏覽器本地播放，不會上傳到任何伺服器</p>
+
+      <div class="form-group">
+        <label for="callerNameInput">來電顯示名稱</label>
+        <input type="text" id="callerNameInput" value="聖誕老公公 🎅" />
+      </div>
+
+      <div class="form-group">
+        <label for="callerSubInput">副標題</label>
+        <input type="text" id="callerSubInput" value="北極視訊來電中..." />
+      </div>
+
+      <div class="form-group">
+        <label for="videoFileInput">選擇聖誕老公公影片（MP4 / MOV / WebM）</label>
+        <input type="file" id="videoFileInput" accept="video/*" />
+        <div id="fileStatus" class="file-status"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="videoFitSelect">影片顯示比例</label>
+        <select id="videoFitSelect">
+          <option value="cover" selected>填滿整個螢幕（預設，像真視訊）</option>
+          <option value="contain">完整顯示影片不裁切（若影片太寬/橫向可選）</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-row">
+          <input type="checkbox" id="useCameraCheck" checked />
+          接通後開啟前鏡頭子母畫面（更逼真）
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startNowBtn">立即啟動來電</button>
+        <button class="btn btn-secondary" id="startDelayBtn">延遲 5 秒後響起（方便演戲）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Countdown Overlay -->
+  <div id="countdownOverlay">
+    <div style="font-size: 16px; color: #cbd5e1; margin-bottom: 12px;">準備交給小朋友...</div>
+    <div id="countdownNumber">5</div>
+  </div>
+
+  <!-- Incoming Call Screen -->
+  <div id="incomingScreen" class="screen">
+    <div class="caller-info">
+      <div class="avatar-ring">🎅</div>
+      <h2 class="caller-name" id="displayCallerName">聖誕老公公 🎅</h2>
+      <p class="caller-sub" id="displayCallerSub">北極視訊來電中...</p>
+    </div>
+
+    <div class="call-actions">
+      <div class="slider-track" id="sliderTrack">
+        <span class="slider-text">滑動接聽視訊通話</span>
+        <div class="slider-thumb" id="sliderThumb">📞</div>
+      </div>
+      <button class="decline-btn" id="declineBtn" title="掛斷 / 返回設定">✕</button>
+    </div>
+  </div>
+
+  <!-- Active Call Screen -->
+  <div id="callScreen" class="screen">
+    <video id="santaVideo" playsinline webkit-playsinline></video>
+
+    <div id="demoStage">
+      <div class="santa-big">🎅</div>
+      <h2 style="margin:0 0 8px 0; font-size:28px;">吼！吼！吼！聖誕快樂！</h2>
+      <p style="margin:0; font-size:15px; color:#fecaca;">（未選擇影片，目前為測試畫面）</p>
+    </div>
+
+    <div class="call-top-bar">
+      <div class="call-timer-badge">
+        <span class="live-dot"></span>
+        <span id="callTimer">00:00</span>
+      </div>
+    </div>
+
+    <div id="camErrorToast"></div>
+
+    <div id="selfPip">
+      <video id="selfVideo" autoplay playsinline muted></video>
+    </div>
+
+    <div class="call-bottom-bar">
+      <button class="ctrl-btn ctrl-replay" id="replayBtn" title="重播影片">↺</button>
+      <button class="ctrl-btn ctrl-hangup" id="hangupBtn" title="結束通話">✕</button>
+    </div>
+  </div>
+
+  <script>
+    const setupScreen = document.getElementById('setupScreen');
+    const incomingScreen = document.getElementById('incomingScreen');
+    const callScreen = document.getElementById('callScreen');
+    const countdownOverlay = document.getElementById('countdownOverlay');
+    const countdownNumber = document.getElementById('countdownNumber');
+
+    const callerNameInput = document.getElementById('callerNameInput');
+    const callerSubInput = document.getElementById('callerSubInput');
+    const videoFileInput = document.getElementById('videoFileInput');
+    const videoFitSelect = document.getElementById('videoFitSelect');
+    const fileStatus = document.getElementById('fileStatus');
+    const useCameraCheck = document.getElementById('useCameraCheck');
+
+    const displayCallerName = document.getElementById('displayCallerName');
+    const displayCallerSub = document.getElementById('displayCallerSub');
+    const santaVideo = document.getElementById('santaVideo');
+    const demoStage = document.getElementById('demoStage');
+    const selfPip = document.getElementById('selfPip');
+    const selfVideo = document.getElementById('selfVideo');
+    const camErrorToast = document.getElementById('camErrorToast');
+    const callTimerEl = document.getElementById('callTimer');
+
+    let selectedVideoUrl = null;
+    let ringtoneInterval = null;
+    let audioCtx = null;
+    let vibrateInterval = null;
+    let timerInterval = null;
+    let callSeconds = 0;
+    let localStream = null;
+
+    function showScreen(screen) {
+      [setupScreen, incomingScreen, callScreen].forEach(s => s.classList.remove('active'));
+      screen.classList.add('active');
+    }
+
+    function showCamToast(msg) {
+      camErrorToast.textContent = msg;
+      camErrorToast.style.display = 'block';
+      setTimeout(() => {
+        camErrorToast.style.display = 'none';
+      }, 4500);
+    }
+
+    videoFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        if (selectedVideoUrl) URL.revokeObjectURL(selectedVideoUrl);
+        selectedVideoUrl = URL.createObjectURL(file);
+        santaVideo.src = selectedVideoUrl;
+        santaVideo.load();
+        fileStatus.textContent = '已載入：' + file.name;
+      } else {
+        selectedVideoUrl = null;
+        fileStatus.textContent = '';
+      }
+    });
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playRingNote(freq, startOffset, duration) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startOffset);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime + startOffset + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + startOffset);
+      osc.stop(audioCtx.currentTime + startOffset + duration);
+    }
+
+    function playJinglePattern() {
+      playRingNote(659.25, 0.0, 0.22);
+      playRingNote(659.25, 0.25, 0.22);
+      playRingNote(659.25, 0.50, 0.42);
+      playRingNote(783.99, 1.0, 0.25);
+      playRingNote(523.25, 1.25, 0.25);
+      playRingNote(587.33, 1.50, 0.25);
+      playRingNote(659.25, 1.75, 0.45);
+    }
+
+    function startRinging() {
+      initAudio();
+      playJinglePattern();
+      ringtoneInterval = setInterval(playJinglePattern, 2600);
+      if (navigator.vibrate) {
+        navigator.vibrate([400, 200, 400]);
+        vibrateInterval = setInterval(() => {
+          navigator.vibrate([400, 200, 400]);
+        }, 2000);
+      }
+    }
+
+    function stopRinging() {
+      if (ringtoneInterval) clearInterval(ringtoneInterval);
+      if (vibrateInterval) clearInterval(vibrateInterval);
+      ringtoneInterval = null;
+      vibrateInterval = null;
+      if (navigator.vibrate) navigator.vibrate(0);
+    }
+
+    function startIncomingCall() {
+      displayCallerName.textContent = callerNameInput.value || '聖誕老公公 🎅';
+      displayCallerSub.textContent = callerSubInput.value || '北極視訊來電中...';
+      resetSlider();
+      showScreen(incomingScreen);
+      startRinging();
+    }
+
+    async function requestCameraStream() {
+      if (!useCameraCheck.checked) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCamToast('⚠️ 瀏覽器阻擋相機（直接開本地檔案 file:// 無法用前鏡頭，需改用 https 或忽略）');
+        return;
+      }
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+        selfVideo.srcObject = localStream;
+        selfPip.style.display = 'block';
+      } catch (err) {
+        selfPip.style.display = 'none';
+        showCamToast('⚠️ 無法開啟前鏡頭：請允許相機權限，或改用 https 網頁開啟');
+      }
+    }
+
+    document.getElementById('startNowBtn').addEventListener('click', () => {
+      initAudio();
+      startIncomingCall();
+    });
+
+    document.getElementById('startDelayBtn').addEventListener('click', () => {
+      initAudio();
+      let count = 5;
+      countdownNumber.textContent = count;
+      countdownOverlay.classList.add('active');
+      const cd = setInterval(() => {
+        count--;
+        if (count <= 0) {
+          clearInterval(cd);
+          countdownOverlay.classList.remove('active');
+          startIncomingCall();
+        } else {
+          countdownNumber.textContent = count;
+        }
+      }, 1000);
+    });
+
+    // Slide to answer logic
+    const sliderTrack = document.getElementById('sliderTrack');
+    const sliderThumb = document.getElementById('sliderThumb');
+    let isDragging = false;
+    let startX = 0;
+    let currentX = 0;
+
+    function resetSlider() {
+      sliderThumb.style.transition = 'none';
+      sliderThumb.style.transform = 'translateX(0px)';
+      currentX = 0;
+    }
+
+    function getMaxSlide() {
+      return sliderTrack.clientWidth - sliderThumb.clientWidth - 8;
+    }
+
+    function onDragStart(e) {
+      isDragging = true;
+      startX = (e.touches ? e.touches[0].clientX : e.clientX) - currentX;
+      sliderThumb.style.transition = 'none';
+      initAudio();
+    }
+
+    function onDragMove(e) {
+      if (!isDragging) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const maxSlide = getMaxSlide();
+      let x = clientX - startX;
+      if (x < 0) x = 0;
+      if (x > maxSlide) x = maxSlide;
+      currentX = x;
+      sliderThumb.style.transform = `translateX(${x}px)`;
+
+      if (x >= maxSlide * 0.85) {
+        isDragging = false;
+        answerCall();
+      }
+    }
+
+    function onDragEnd() {
+      if (!isDragging) return;
+      isDragging = false;
+      const maxSlide = getMaxSlide();
+      if (currentX >= maxSlide * 0.78) {
+        answerCall();
+      } else {
+        sliderThumb.style.transition = 'transform 0.25s ease';
+        sliderThumb.style.transform = 'translateX(0px)';
+        currentX = 0;
+      }
+    }
+
+    sliderThumb.addEventListener('mousedown', onDragStart);
+    sliderThumb.addEventListener('touchstart', onDragStart, { passive: true });
+    window.addEventListener('mousemove', onDragMove);
+    window.addEventListener('touchmove', onDragMove, { passive: true });
+    window.addEventListener('mouseup', onDragEnd);
+    window.addEventListener('touchend', onDragEnd);
+
+    function startTimer() {
+      callSeconds = 0;
+      callTimerEl.textContent = '00:00';
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        callSeconds++;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+        const s = String(callSeconds % 60).padStart(2, '0');
+        callTimerEl.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    async function answerCall() {
+      stopRinging();
+      showScreen(callScreen);
+      startTimer();
+      camErrorToast.style.display = 'none';
+
+      if (videoFitSelect.value === 'contain') {
+        santaVideo.classList.add('fit-contain');
+      } else {
+        santaVideo.classList.remove('fit-contain');
+      }
+
+      if (selectedVideoUrl) {
+        demoStage.style.display = 'none';
+        santaVideo.style.display = 'block';
+        santaVideo.currentTime = 0;
+        santaVideo.play().catch(err => {
+          console.log('Playback failed:', err);
+        });
+      } else {
+        santaVideo.style.display = 'none';
+        demoStage.style.display = 'flex';
+      }
+
+      await requestCameraStream();
+    }
+
+    function endCall() {
+      stopRinging();
+      if (timerInterval) clearInterval(timerInterval);
+      santaVideo.pause();
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      selfVideo.srcObject = null;
+      selfPip.style.display = 'none';
+      camErrorToast.style.display = 'none';
+      showScreen(setupScreen);
+    }
+
+    document.getElementById('declineBtn').addEventListener('click', endCall);
+    document.getElementById('hangupBtn').addEventListener('click', endCall);
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      if (selectedVideoUrl) {
+        santaVideo.currentTime = 0;
+        santaVideo.play().catch(() => {});
+        startTimer();
+      }
+    });
+  </script>
+</body>
+</html>
